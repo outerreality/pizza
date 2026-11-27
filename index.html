@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0E10">
+<title>NYC Pizza</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2230%22 fill=%22%23F9C531%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2230%22 text-anchor=%22middle%22 fill=%22%23141414%22%3E1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0E0E10;--card:#1A1A1E;--card2:#2A2A30;--line:#2C2C32;--line2:#3A3A40;--ink:#F2F2F2;--mute:#A0A0A8;--dim:#8A8A92;--red:#FF7A7A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:flex;flex-direction:column;height:100dvh}
+.top{flex:none;padding:16px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ttl{display:flex;flex-direction:column;gap:2px;min-width:0}
+h1{margin:0;font:700 28px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.5px}
+.sub{font-size:13px;color:var(--mute)}
+.topbtns{display:flex;gap:8px}
+.ibtn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;flex:none}
+.ibtn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ibtn svg{width:22px;height:22px}
+main{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+.ctl{flex:none;padding:0 20px 12px;display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px}
+.seg button{flex:1;height:36px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-size:14px;font-weight:500}
+.seg button.on{background:#2C2C32;color:var(--ink);font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line2);background:transparent;color:#D0D0D6;font-size:13px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.list{flex:1;overflow-y:auto;padding:0 12px 16px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.row{flex:none;height:72px;padding:0 4px 0 12px;border-radius:16px;background:var(--card);display:flex;align-items:center;gap:14px;position:relative;user-select:none}
+.row.drag{background:var(--card2);box-shadow:0 10px 28px rgba(0,0,0,.6);z-index:5;transition:none}
+.row.settle{transition:transform .15s ease}
+.rk{width:48px;height:48px;flex:none;border-radius:24px;color:#141414;display:flex;align-items:center;justify-content:center;font:700 22px 'Space Grotesk',sans-serif}
+.rk.want{background:#33333A;color:var(--mute);font-size:20px}
+.rtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nm{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdl{width:44px;height:44px;flex:none;border:0;background:transparent;color:#6E6E76;display:flex;align-items:center;justify-content:center;touch-action:none}
+.empty{margin:40px 20px;text-align:center;color:var(--mute);font-size:15px;line-height:1.5}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+nav{flex:none;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #222228;background:#121215;display:flex}
+nav button{flex:1;border:0;background:transparent;color:var(--dim);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+nav button.on{color:var(--ink);font-weight:600}
+nav svg{width:22px;height:22px}
+#map{position:absolute;inset:0;background:#0B1820}
+.leaflet-container{font-family:Inter,sans-serif;background:#0B1820}
+.leaflet-control-attribution{background:rgba(14,14,16,.7)!important;color:#77777f!important;font-size:10px}
+.leaflet-control-attribution a{color:#9a9aa2!important}
+.pin{width:30px;height:30px;border-radius:15px;border:2px solid var(--bg);color:#141414;display:flex;align-items:center;justify-content:center;font:700 14px 'Space Grotesk',sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.pin.sel{width:40px;height:40px;border-radius:20px;border-color:var(--ink);font-size:18px;margin:-5px 0 0 -5px}
+.pin.want{width:18px;height:18px;margin:6px 0 0 6px;background:#55555E;border-color:var(--bg)}
+.pin.want.sel{width:26px;height:26px;margin:2px 0 0 2px;border-color:var(--ink)}
+.me{width:18px;height:18px;border-radius:9px;background:#4DA3FF;border:3px solid var(--bg);box-shadow:0 0 0 6px rgba(77,163,255,.25)}
+.mapbar{position:absolute;top:10px;left:12px;right:12px;z-index:500;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mapbar .chip{background:rgba(26,26,30,.92)}
+.mapbar .chip.on{background:var(--ink)}
+.banner{position:absolute;top:56px;left:12px;right:12px;z-index:500;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.card{position:absolute;left:12px;right:12px;bottom:12px;z-index:600;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);max-height:70%;overflow-y:auto}
+.ch{display:flex;align-items:center;gap:14px}
+.ch .rk{width:52px;height:52px;border-radius:26px;font-size:24px}
+.ch .nm{font-size:19px}
+.note{margin:0;font-size:14px;line-height:1.4;color:#D0D0D6;white-space:pre-wrap;overflow-wrap:anywhere}
+.btns{display:flex;gap:10px}
+.btn{flex:1;height:46px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 12px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{flex:none;height:36px;font-size:14px}
+.btn.del{border:0;color:var(--red)}
+.form>.btn,.card>.btn{flex:none}
+.btn:disabled{opacity:.4}
+.near{display:flex;flex-direction:column;gap:4px}
+.nr{display:flex;align-items:center;gap:12px;height:52px;border:0;background:transparent;text-align:left;padding:0;width:100%}
+.nr .rk{width:36px;height:36px;font-size:16px}
+.nr .nm{font-size:16px;flex:1}
+.dist{font-size:14px;color:var(--mute);white-space:nowrap}
+.h2h{flex:1;padding:4px 16px 12px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.hc{flex:1;max-height:240px;min-height:150px;border-radius:24px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;transition:transform .12s,border-color .12s}
+.hc:active{transform:scale(.98)}
+.hc.win{border-color:var(--ink)}
+.hc .rk{width:80px;height:80px;border-radius:40px;font-size:36px}
+.hc .nm{font-size:23px;white-space:normal;text-align:center}
+.vs{height:60px;display:flex;align-items:center;justify-content:center;flex:none}
+.vs div{width:52px;height:52px;border-radius:26px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font:700 18px 'Space Grotesk',sans-serif}
+.hstat{flex:none;min-height:20px;text-align:center;font-size:14px;color:var(--mute);padding:0 16px}
+.hbtns{flex:none;padding:8px 16px 16px;display:flex;gap:10px}
+.scrim{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
+.scrim.on{display:flex}
+.sheet{width:100%;max-height:90dvh;overflow-y:auto;background:#151518;border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom))}
+.grab{width:40px;height:4px;border-radius:2px;background:#3A3A40;margin:4px auto 4px}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.shd h2{margin:0;font-size:20px;font-weight:700}
+.dhead{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 18px}
+.dhead .rk{width:96px;height:96px;border-radius:48px;font-size:44px}
+.nameIn{width:100%;text-align:center;font-size:24px;font-weight:700;background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 8px}
+.nameIn:focus{outline:none;border-color:var(--line2);background:var(--card)}
+.form{display:flex;flex-direction:column;gap:16px}
+.frow{display:flex;gap:12px}
+.fld{flex:1;display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:13px;font-weight:600;color:var(--mute)}
+.fld input,.fld textarea{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;padding:0 14px;width:100%}
+.fld textarea{height:120px;padding:12px 14px;line-height:1.45;resize:none}
+.fld input:focus,.fld textarea:focus{outline:none;border-color:#6E6E76}
+.res{display:flex;flex-direction:column;gap:6px}
+.ri{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.ri b{font-size:16px}
+.ri span{font-size:13px;color:var(--mute)}
+.ri.on{border-color:var(--ink)}
+.hint{font-size:14px;color:var(--mute);text-align:center}
+.lnk{border:0;background:transparent;color:var(--mute);font-size:14px;text-decoration:underline;padding:10px;align-self:center}
+:focus-visible{outline:2px solid #6E9BFF;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="ttl"><h1 id="ttl">NYC Pizza</h1><span class="sub" id="sub"></span></div>
+    <div class="topbtns" id="topbtns">
+      <button class="ibtn" id="bkBtn" aria-label="Backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+      <button class="ibtn pri" id="addBtn" aria-label="Add Place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="view on" id="v-list">
+      <div class="ctl">
+        <div class="seg" id="tabs"><button data-t="ranked" class="on">Ranked</button><button data-t="want">Want To Try</button></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+    <section class="view" id="v-map">
+      <div id="map"></div>
+      <div class="mapbar">
+        <button class="chip on" id="wantTog">Show Want To Try</button>
+        <span style="flex:1"></span>
+        <button class="chip" id="nearBtn" style="display:flex;align-items:center;gap:6px;height:40px;border-radius:20px;font-weight:600;color:var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Near Me</button>
+      </div>
+      <div class="banner" id="pickBar" style="display:none"><span>Tap The Map To Drop A Pin</span><button class="btn sm" id="pickCancel">Cancel</button></div>
+      <div class="card" id="mcard" style="display:none"></div>
+    </section>
+    <section class="view" id="v-h2h">
+      <div class="hstat" id="hsub">Tap The Better Pizza. The Winner Takes The Higher Rank.</div>
+      <div class="h2h" id="h2h"></div>
+      <div class="hstat" id="hstat"></div>
+      <div class="hbtns" id="hbtns"><button class="btn" id="tieBtn">Too Close To Call</button><button class="btn" id="nextBtn">Next Pair</button></div>
+    </section>
+  </main>
+  <nav>
+    <button data-v="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button>
+    <button data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Map</button>
+    <button data-v="h2h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>Head-To-Head</button>
+  </nav>
+</div>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const KEY = 'nycpizza.v1';
+const BOROS = ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+let data = { ranked: [], want: [] };
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.ranked)) data = { ranked: d.ranked, want: d.want || [] }; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+
+const ui = { view: 'list', tab: 'ranked', boro: 'All', showWant: true, sel: null, pick: false };
+
+const hue = (i, n) => n <= 1 ? 46 : 46 - (i / (n - 1)) * 124;
+const col = (i, n) => 'hsl(' + ((hue(i, n) + 360) % 360).toFixed(0) + ', 88%, 62%)';
+const find = (id) => { let i = data.ranked.findIndex((p) => p.id === id); if (i > -1) return { p: data.ranked[i], i, ranked: true }; i = data.want.findIndex((p) => p.id === id); return i > -1 ? { p: data.want[i], i, ranked: false } : null; };
+const fmtPrice = (s) => { s = String(s || '').trim(); if (!s) return ''; const n = s.replace(/^\$/, ''); return /^\d+(\.\d{1,2})?$/.test(n) ? '$' + Number(n).toFixed(2) + ' / Slice' : s; };
+const place = (p) => p.hood || p.boro || '';
+const metaOf = (p) => [place(p), fmtPrice(p.price)].filter(Boolean).join(' · ');
+const rkHtml = (f) => f.ranked ? '<div class="rk" style="background:' + col(f.i, data.ranked.length) + '">' + (f.i + 1) + '</div>' : '<div class="rk want">?</div>';
+
+/* ---------- views ---------- */
+const titles = { list: 'NYC Pizza', map: 'Map', h2h: 'Head-To-Head' };
+function setView(v) {
+  ui.view = v;
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach((s) => s.classList.toggle('on', s.id === 'v-' + v));
+  $('ttl').textContent = titles[v];
+  $('topbtns').style.display = v === 'list' ? 'flex' : 'none';
+  if (v !== 'map') stopPick();
+  if (v === 'map') showMap();
+  if (v === 'h2h') { lastPair = ''; newPair(); }
+  renderSub();
+}
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => setView(b.dataset.v));
+
+function renderSub() {
+  const n = data.ranked.length, w = data.want.length;
+  $('sub').textContent = ui.view === 'list' ? n + (n === 1 ? ' Place' : ' Places') + ' Ranked' + (w ? ' · ' + w + ' To Try' : '') : '';
+  $('sub').style.display = ui.view === 'list' ? '' : 'none';
+  $('tabs').children[1].textContent = 'Want To Try' + (w ? ' · ' + w : '');
+}
+
+/* ---------- list ---------- */
+$('tabs').onclick = (e) => { const t = e.target.closest('button'); if (!t) return; ui.tab = t.dataset.t; [...$('tabs').children].forEach((b) => b.classList.toggle('on', b === t)); renderList(); };
+function renderChips() {
+  const all = data[ui.tab];
+  const have = BOROS.filter((b) => all.some((p) => p.boro === b));
+  if (all.some((p) => !BOROS.includes(p.boro))) have.push('Other');
+  if (ui.boro !== 'All' && !have.includes(ui.boro)) ui.boro = 'All';
+  $('chips').style.display = have.length > 1 ? 'flex' : 'none';
+  $('chips').innerHTML = ['All', ...have].map((b) => '<button class="chip' + (b === ui.boro ? ' on' : '') + '" data-b="' + esc(b) + '">' + esc(b) + '</button>').join('');
+}
+$('chips').onclick = (e) => { const c = e.target.closest('.chip'); if (!c) return; ui.boro = c.dataset.b; renderList(); };
+const boroOk = (p) => ui.boro === 'All' || (ui.boro === 'Other' ? !BOROS.includes(p.boro) : p.boro === ui.boro);
+
+function renderList() {
+  renderChips(); renderSub();
+  const ranked = ui.tab === 'ranked';
+  const src = ranked ? data.ranked.map((p, i) => ({ p, i, ranked: true })) : data.want.map((p, i) => ({ p, i, ranked: false })).sort((a, b) => a.p.name.localeCompare(b.p.name));
+  const rows = src.filter((f) => boroOk(f.p));
+  const canDrag = ranked && ui.boro === 'All' && rows.length > 1;
+  if (!rows.length) {
+    $('list').innerHTML = '<div class="empty">' + (ranked ? '<b>No Places Ranked Yet</b>Tap + To Add Your First Pizza Place.' : '<b>Nothing On Your List</b>Tap + And Choose Want To Try To Save A Place For Later.') + '</div>';
+    return;
+  }
+  $('list').innerHTML = rows.map((f) => '<div class="row" data-id="' + esc(f.p.id) + '">' + rkHtml(f) + '<div class="rtx"><span class="nm">' + esc(f.p.name) + '</span><span class="meta">' + esc(metaOf(f.p)) + '</span></div>' +
+    (canDrag ? '<button class="hdl" aria-label="Drag To Reorder"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>' : '') + '</div>').join('');
+}
+$('list').addEventListener('click', (e) => { if (e.target.closest('.hdl')) return; const r = e.target.closest('.row'); if (r) openDetail(r.dataset.id); });
+
+/* drag to reorder */
+let dg = null;
+$('list').addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('.hdl'); if (!h) return;
+  e.preventDefault();
+  const row = h.closest('.row');
+  h.setPointerCapture(e.pointerId);
+  const r = row.getBoundingClientRect();
+  dg = { row, h, id: e.pointerId, grab: e.clientY - r.top, y: e.clientY, tr: 0, raf: 0 };
+  row.classList.add('drag');
+  const loop = () => { if (!dg) return; autoScroll(); place_(); dg.raf = requestAnimationFrame(loop); };
+  dg.raf = requestAnimationFrame(loop);
+});
+$('list').addEventListener('pointermove', (e) => { if (dg && e.pointerId === dg.id) dg.y = e.clientY; });
+const endDrag = (e) => {
+  if (!dg || e.pointerId !== dg.id) return;
+  cancelAnimationFrame(dg.raf);
+  const ids = [...$('list').querySelectorAll('.row')].map((r) => r.dataset.id);
+  const map = new Map(data.ranked.map((p) => [p.id, p]));
+  const row = dg.row; dg = null;
+  row.classList.add('settle'); row.style.transform = '';
+  const changed = ids.some((id, i) => data.ranked[i].id !== id);
+  setTimeout(() => { if (changed) { data.ranked = ids.map((id) => map.get(id)); save(); } renderList(); }, 160);
+};
+$('list').addEventListener('pointerup', endDrag);
+$('list').addEventListener('pointercancel', endDrag);
+function autoScroll() {
+  const L = $('list'), r = L.getBoundingClientRect();
+  if (dg.y < r.top + 60) L.scrollTop -= Math.ceil((r.top + 60 - dg.y) / 6);
+  else if (dg.y > r.bottom - 60) L.scrollTop += Math.ceil((dg.y - r.bottom + 60) / 6);
+}
+function place_() {
+  const row = dg.row;
+  const natural = row.getBoundingClientRect().top - dg.tr;
+  const want = dg.y - dg.grab;
+  const mid = want + row.offsetHeight / 2;
+  const prev = row.previousElementSibling, next = row.nextElementSibling;
+  if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) row.parentNode.insertBefore(row, prev);
+  else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) row.parentNode.insertBefore(next, row);
+  const nat2 = row.getBoundingClientRect().top - dg.tr;
+  dg.tr = want - nat2;
+  row.style.transform = 'translateY(' + dg.tr + 'px) scale(1.03)';
+  const rows = $('list').querySelectorAll('.row'), n = rows.length;
+  rows.forEach((r, i) => { const k = r.querySelector('.rk'); k.textContent = i + 1; k.style.background = col(i, n); });
+}
+
+/* ---------- sheet ---------- */
+let sheetOpen = false;
+function openSheet(html) {
+  $('sheet').innerHTML = '<div class="grab"></div>' + html;
+  $('scrim').classList.add('on');
+  if (!sheetOpen) { sheetOpen = true; history.pushState({ s: 1 }, ''); }
+}
+function closeSheet(fromPop) {
+  if (!sheetOpen) return;
+  sheetOpen = false; $('scrim').classList.remove('on'); $('sheet').innerHTML = '';
+  if (!fromPop) history.back();
+  renderAll();
+}
+window.addEventListener('popstate', () => closeSheet(true));
+$('scrim').addEventListener('click', (e) => { if (e.target === $('scrim')) closeSheet(); });
+const xBtn = '<button class="ibtn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+$('sheet').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeSheet(); });
+
+/* ---------- details ---------- */
+let delArm = 0;
+function openDetail(id) {
+  const f = find(id); if (!f) return;
+  const p = f.p, gm = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lng;
+  openSheet('<div class="shd"><span></span>' + xBtn + '</div>' +
+    '<div class="dhead">' + rkHtml(f) + '<input class="nameIn" id="dName" value="' + esc(p.name) + '" aria-label="Name"><span class="sub">' + esc([p.hood, p.boro].filter(Boolean).join(', ')) + '</span></div>' +
+    '<div class="form"><div class="frow"><div class="fld"><label for="dPrice">Price Per Slice</label><input id="dPrice" inputmode="decimal" value="' + esc(p.price) + '" placeholder="$0.00"></div>' +
+    (f.ranked ? '<div class="fld" style="flex:none;width:120px"><label for="dRank">Move To Rank</label><input id="dRank" type="number" inputmode="numeric" min="1" max="' + data.ranked.length + '" value="' + (f.i + 1) + '"></div>' : '') + '</div>' +
+    '<div class="fld"><label for="dNotes">Notes</label><textarea id="dNotes">' + esc(p.notes) + '</textarea></div>' +
+    (f.ranked ? '' : '<button class="btn pri" id="dBeen">I\'ve Been Here</button>') +
+    '<button class="btn' + (f.ranked ? ' pri' : '') + '" id="dMap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Show On Map</button>' +
+    '<a class="btn" href="' + gm + '" target="_blank" rel="noopener">Get Directions</a>' +
+    '<button class="btn del" id="dDel">Remove Place</button></div>');
+  const upd = (k, v) => { const g = find(id); if (g) { g.p[k] = v; save(); } };
+  $('dName').oninput = (e) => upd('name', e.target.value.trim() || p.name);
+  $('dPrice').oninput = (e) => upd('price', e.target.value);
+  $('dNotes').oninput = (e) => upd('notes', e.target.value);
+  if ($('dRank')) {
+    const mv = () => { const g = find(id); let n = parseInt($('dRank').value, 10); if (!g || !n) return; n = Math.max(1, Math.min(data.ranked.length, n)); if (n - 1 !== g.i) { data.ranked.splice(g.i, 1); data.ranked.splice(n - 1, 0, g.p); save(); } openDetail(id); };
+    $('dRank').onchange = mv;
+    $('dRank').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('dRank').blur(); } };
+  }
+  if ($('dBeen')) $('dBeen').onclick = () => { const g = find(id); data.want.splice(g.i, 1); data.ranked.push(g.p); save(); openDetail(id); setTimeout(() => { $('dRank') && $('dRank').select(); }, 50); };
+  $('dMap').onclick = () => { closeSheet(); setView('map'); focusPin(id); };
+  delArm = 0;
+  $('dDel').onclick = () => {
+    if (!delArm) { delArm = setTimeout(() => { delArm = 0; const b = $('dDel'); if (b) b.textContent = 'Remove Place'; }, 3000); $('dDel').textContent = 'Tap Again To Remove'; return; }
+    clearTimeout(delArm); delArm = 0;
+    const g = find(id); (g.ranked ? data.ranked : data.want).splice(g.i, 1); save(); if (ui.sel === id) ui.sel = null; closeSheet();
+  };
+}
+
+/* ---------- add place ---------- */
+let draft = null, results = [];
+$('addBtn').onclick = () => { draft = { name: '', price: '', notes: '', to: 'ranked', at: data.ranked.length + 1, loc: null, q: '' }; results = []; renderAdd(); };
+const VIEWBOX = '-74.27,40.93,-73.68,40.48';
+const COUNTY = { 'New York County': 'Manhattan', 'Kings County': 'Brooklyn', 'Queens County': 'Queens', 'Bronx County': 'Bronx', 'Richmond County': 'Staten Island' };
+function parseAddr(a) {
+  a = a || {};
+  let boro = '';
+  for (const k of ['borough', 'city_district', 'suburb', 'city', 'county']) {
+    const v = (a[k] || '').replace(/^The /, '');
+    if (BOROS.includes(v)) { boro = v; break; }
+    if (COUNTY[a[k]]) { boro = COUNTY[a[k]]; break; }
+  }
+  let hood = a.neighbourhood || a.quarter || '';
+  if (!hood && a.suburb && !BOROS.includes(a.suburb.replace(/^The /, ''))) hood = a.suburb;
+  return { boro, hood, street: [a.house_number, a.road].filter(Boolean).join(' ') };
+}
+function renderAdd(msg) {
+  const d = draft;
+  openSheet('<div class="shd"><h2>Add Place</h2>' + xBtn + '</div><div class="form">' +
+    (d.loc ? '<div class="ri on"><b>' + esc(d.loc.label) + '</b><span>' + esc(d.loc.addr) + '</span></div><button class="lnk" id="aChange" style="margin-top:-10px">Change Location</button>' :
+      '<div class="frow"><div class="fld"><label for="aQ">Search Restaurant</label><input id="aQ" value="' + esc(d.q) + '" placeholder="Joe\'s Pizza" enterkeyhint="search"></div></div>' +
+      '<button class="btn pri" id="aGo">Search</button>' +
+      (msg ? '<div class="hint">' + esc(msg) + '</div>' : '') +
+      '<div class="res" id="aRes">' + results.map((r, i) => '<button class="ri" data-i="' + i + '"><b>' + esc(r.label) + '</b><span>' + esc(r.addr) + '</span></button>').join('') + '</div>' +
+      '<button class="lnk" id="aPick">Drop A Pin On The Map Instead</button>') +
+    (d.loc ? '<div class="fld"><label for="aName">Name</label><input id="aName" value="' + esc(d.name) + '"></div>' +
+      '<div class="seg" id="aTo"><button data-t="ranked" class="' + (d.to === 'ranked' ? 'on' : '') + '">Ranked</button><button data-t="want" class="' + (d.to === 'want' ? 'on' : '') + '">Want To Try</button></div>' +
+      '<div class="frow"><div class="fld"><label for="aPrice">Price Per Slice</label><input id="aPrice" inputmode="decimal" value="' + esc(d.price) + '" placeholder="$0.00"></div>' +
+      (d.to === 'ranked' ? '<div class="fld" style="flex:none;width:120px"><label for="aAt">At Rank</label><input id="aAt" type="number" inputmode="numeric" min="1" max="' + (data.ranked.length + 1) + '" value="' + d.at + '"></div>' : '') + '</div>' +
+      '<div class="fld"><label for="aNotes">Notes</label><textarea id="aNotes">' + esc(d.notes) + '</textarea></div>' +
+      '<button class="btn pri" id="aSave">Add Place</button>' : '') + '</div>');
+  if (!d.loc) {
+    const go = () => search($('aQ').value);
+    $('aGo').onclick = go;
+    $('aQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    $('aRes').onclick = (e) => { const b = e.target.closest('.ri'); if (!b) return; const r = results[+b.dataset.i]; d.loc = r; d.name = r.label; renderAdd(); };
+    $('aPick').onclick = () => { d.q = $('aQ').value; closeSheet(); setView('map'); startPick(); };
+    if (!results.length && !msg) setTimeout(() => $('aQ') && $('aQ').focus(), 60);
+  } else {
+    const keep = () => { d.name = $('aName').value; d.price = $('aPrice').value; d.notes = $('aNotes').value; if ($('aAt')) d.at = $('aAt').value; };
+    $('aChange').onclick = () => { keep(); d.loc = null; renderAdd(); };
+    $('aTo').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; keep(); d.to = b.dataset.t; renderAdd(); };
+    $('aSave').onclick = () => {
+      keep();
+      const p = { id: uid(), name: d.name.trim() || d.loc.label, lat: d.loc.lat, lng: d.loc.lng, hood: d.loc.hood, boro: d.loc.boro, price: d.price.trim(), notes: d.notes.trim() };
+      if (d.to === 'ranked') { let n = parseInt(d.at, 10) || data.ranked.length + 1; n = Math.max(1, Math.min(data.ranked.length + 1, n)); data.ranked.splice(n - 1, 0, p); }
+      else data.want.push(p);
+      save(); ui.tab = d.to; [...$('tabs').children].forEach((b) => b.classList.toggle('on', b.dataset.t === d.to)); ui.boro = 'All';
+      closeSheet(); setView('list');
+    };
+  }
+}
+async function search(q) {
+  q = q.trim(); draft.q = q; if (!q) return;
+  $('aGo').disabled = true; $('aGo').textContent = 'Searching…';
+  try {
+    const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=us&bounded=1&viewbox=' + VIEWBOX + '&q=' + encodeURIComponent(q);
+    const r = await fetch(u, { headers: { 'Accept-Language': 'en' } });
+    const js = await r.json();
+    results = js.map((x) => { const a = parseAddr(x.address); return { label: x.name || q, addr: [a.street, a.hood, a.boro].filter(Boolean).join(', ') || x.display_name, lat: +x.lat, lng: +x.lon, hood: a.hood, boro: a.boro }; });
+    renderAdd(results.length ? 'Tap The Right Location' : 'No Matches. Try Adding The Neighborhood, Or Drop A Pin.');
+  } catch (e) { results = []; renderAdd('Search Needs A Connection. Try Again, Or Drop A Pin.'); }
+}
+
+/* ---------- map ---------- */
+let map = null, layer = null, meMk = null, meLL = null, watch = null, nearMode = false;
+function showMap() {
+  if (!window.L) { $('map').innerHTML = '<div class="empty"><b>Map Unavailable</b>The Map Needs A Connection.</div>'; return; }
+  if (!map) {
+    map = L.map('map', { zoomControl: false, attributionControl: true, maxBoundsViscosity: 1 }).setView([40.70, -73.95], 11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    layer = L.layerGroup().addTo(map);
+    map.on('click', onMapClick);
+    }
+  setTimeout(() => { map.invalidateSize(); limitView(); drawPins(); }, 0);
+}
+/* Furthest zoom-out = just enough to show all your places; panning stays near them. */
+let limKey = '';
+function limitView() {
+  const pts = data.ranked.concat(data.want).map((p) => [p.lat, p.lng]);
+  let b;
+  if (pts.length > 1) b = L.latLngBounds(pts);
+  else if (pts.length === 1) b = L.latLngBounds([[pts[0][0] - .008, pts[0][1] - .01], [pts[0][0] + .008, pts[0][1] + .01]]);
+  else b = L.latLngBounds([[40.57, -74.05], [40.88, -73.85]]);
+  const key = b.toBBoxString() + map.getSize().toString();
+  if (key === limKey) return;
+  const first = !limKey; limKey = key;
+  const z = map.getBoundsZoom(b, false, L.point(60, 60));
+  map.setMaxBounds(b.pad(.2));
+  map.setMinZoom(z);
+  if (first || map.getZoom() <= z) map.fitBounds(b, { padding: [30, 30] });
+}
+function drawPins() {
+  if (!map) return;
+  limitView();
+  layer.clearLayers();
+  const n = data.ranked.length;
+  if (ui.showWant) data.want.forEach((p) => {
+    const s = ui.sel === p.id;
+    L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="pin want' + (s ? ' sel' : '') + '"></div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: s ? 30000 : -1000, keyboard: false }).on('click', () => selectPin(p.id)).addTo(layer);
+  });
+  data.ranked.forEach((p, i) => {
+    const s = ui.sel === p.id;
+    L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="pin' + (s ? ' sel' : '') + '" style="background:' + col(i, n) + '">' + (i + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: s ? 30000 : (n - i) * 10, title: '#' + (i + 1) + ' ' + p.name }).on('click', () => selectPin(p.id)).addTo(layer);
+  });
+  if (meLL) { meMk = L.marker(meLL, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false, zIndexOffset: 20000 }).addTo(layer); }
+  renderCard();
+}
+function selectPin(id) { if (ui.pick) return; ui.sel = id; nearMode = false; drawPins(); }
+function focusPin(id) { const f = find(id); if (!f || !map) return; if (!f.ranked) { ui.showWant = true; $('wantTog').classList.add('on'); } ui.sel = id; nearMode = false; map.setView([f.p.lat, f.p.lng], Math.max(map.getZoom(), 15)); drawPins(); }
+function renderCard() {
+  const c = $('mcard');
+  if (nearMode && meLL) {
+    const top = data.ranked.slice(0, 10).map((p, i) => ({ p, i, d: miles(meLL, [p.lat, p.lng]) })).sort((a, b) => a.d - b.d).slice(0, 5);
+    c.style.display = 'flex';
+    c.innerHTML = '<div class="shd" style="min-height:36px"><h2 style="font-size:17px">Closest Of Your Top 10</h2><button class="btn sm" id="nearX">Close</button></div>' +
+      (top.length ? '<div class="near">' + top.map((t) => '<button class="nr" data-id="' + esc(t.p.id) + '"><div class="rk" style="background:' + col(t.i, data.ranked.length) + '">' + (t.i + 1) + '</div><span class="nm">' + esc(t.p.name) + '</span><span class="dist">' + t.d.toFixed(1) + ' Mi</span></button>').join('') + '</div>' : '<div class="hint">Rank Some Places First.</div>');
+    $('nearX').onclick = () => { nearMode = false; renderCard(); };
+    c.querySelectorAll('.nr').forEach((b) => b.onclick = () => focusPin(b.dataset.id));
+    return;
+  }
+  const f = ui.sel && find(ui.sel);
+  if (!f || ui.pick) { c.style.display = 'none'; return; }
+  const p = f.p;
+  c.style.display = 'flex';
+  c.innerHTML = '<div class="ch">' + rkHtml(f) + '<div class="rtx"><span class="nm">' + esc(p.name) + '</span><span class="meta">' + esc(metaOf(p)) + '</span></div></div>' +
+    (p.notes ? '<p class="note">' + esc(p.notes.length > 140 ? p.notes.slice(0, 140) + '…' : p.notes) + '</p>' : '') +
+    '<div class="btns"><a class="btn pri" href="https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener">Directions</a><button class="btn" id="cDet">Details</button></div>';
+  $('cDet').onclick = () => openDetail(p.id);
+}
+function miles(a, b) { const R = 3958.8, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+$('wantTog').onclick = () => { ui.showWant = !ui.showWant; $('wantTog').classList.toggle('on', ui.showWant); if (!ui.showWant && ui.sel && !find(ui.sel)?.ranked) ui.sel = null; drawPins(); };
+$('nearBtn').onclick = () => {
+  if (!navigator.geolocation) return;
+  const got = (pos) => { const first = !meLL; meLL = [pos.coords.latitude, pos.coords.longitude]; if (first) { nearMode = true; ui.sel = null; map.setView(meLL, Math.max(map.getZoom(), 14)); } drawPins(); };
+  if (meLL) { nearMode = true; ui.sel = null; map.setView(meLL, Math.max(map.getZoom(), 14)); drawPins(); return; }
+  if (watch === null) watch = navigator.geolocation.watchPosition(got, () => { watch !== null && navigator.geolocation.clearWatch(watch); watch = null; }, { enableHighAccuracy: true, maximumAge: 15000 });
+};
+function startPick() { ui.pick = true; ui.sel = null; nearMode = false; $('pickBar').style.display = 'flex'; renderCard(); }
+function stopPick() { ui.pick = false; $('pickBar').style.display = 'none'; }
+$('pickCancel').onclick = () => { stopPick(); renderAdd(); };
+async function onMapClick(e) {
+  if (!ui.pick) { if (ui.sel || nearMode) { ui.sel = null; nearMode = false; drawPins(); } return; }
+  stopPick();
+  const lat = e.latlng.lat, lng = e.latlng.lng;
+  let loc = { label: draft.q || 'New Place', addr: lat.toFixed(5) + ', ' + lng.toFixed(5), lat, lng, hood: '', boro: '' };
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=' + lat + '&lon=' + lng, { headers: { 'Accept-Language': 'en' } });
+    const x = await r.json(); const a = parseAddr(x.address);
+    loc = { ...loc, label: draft.q || x.name || 'New Place', addr: [a.street, a.hood, a.boro].filter(Boolean).join(', ') || loc.addr, hood: a.hood, boro: a.boro };
+  } catch (err) {}
+  draft.loc = loc; draft.name = loc.label; renderAdd();
+}
+
+/* ---------- head-to-head ---------- */
+let pair = null, lastPair = '';
+function newPair() {
+  const n = data.ranked.length;
+  $('hstat').textContent = '';
+  if (n < 2) { pair = null; $('h2h').innerHTML = '<div class="empty"><b>Need Two Ranked Places</b>Add More Places To Start Comparing.</div>'; $('hbtns').style.display = 'none'; $('hsub').style.display = 'none'; return; }
+  $('hbtns').style.display = 'flex'; $('hsub').style.display = '';
+  let a, b, k, tries = 0;
+  do { a = Math.floor(Math.random() * (n - 1)); b = a + 1 + Math.floor(Math.random() * Math.min(3, n - 1 - a)); k = data.ranked[a].id + data.ranked[b].id; } while (k === lastPair && n > 2 && ++tries < 20);
+  lastPair = k; pair = [data.ranked[a].id, data.ranked[b].id];
+  drawPair();
+}
+function drawPair(win) {
+  const n = data.ranked.length;
+  const card = (id) => { const f = find(id); return '<button class="hc' + (win === id ? ' win' : '') + '" data-id="' + esc(id) + '"><div class="rk" style="background:' + col(f.i, n) + '">' + (f.i + 1) + '</div><span class="nm">' + esc(f.p.name) + '</span><span class="meta">' + esc(metaOf(f.p)) + '</span></button>'; };
+  const ids = pair.slice().sort((x, y) => find(x).i - find(y).i);
+  $('h2h').innerHTML = card(ids[0]) + '<div class="vs"><div>VS</div></div>' + card(ids[1]);
+}
+let busy = false;
+$('h2h').onclick = (e) => {
+  const c = e.target.closest('.hc'); if (!c || !pair || busy) return;
+  const w = find(c.dataset.id), l = find(pair.find((x) => x !== c.dataset.id));
+  if (w.i > l.i) { data.ranked.splice(w.i, 1); data.ranked.splice(l.i, 0, w.p); save(); $('hstat').textContent = 'Moved ' + w.p.name + ' Up To #' + (l.i + 1); }
+  else $('hstat').textContent = w.p.name + ' Holds #' + (w.i + 1);
+  busy = true; drawPair(w.p.id);
+  setTimeout(() => { busy = false; const msg = $('hstat').textContent; newPair(); $('hstat').textContent = msg; }, 900);
+};
+$('tieBtn').onclick = () => { newPair(); $('hstat').textContent = 'Left As Is'; };
+$('nextBtn').onclick = () => newPair();
+
+/* ---------- backup ---------- */
+let impArm = 0, impData = null;
+$('bkBtn').onclick = () => renderBackup();
+function renderBackup(msg) {
+  openSheet('<div class="shd"><h2>Backup</h2>' + xBtn + '</div><div class="form">' +
+    '<div class="hint" style="text-align:left">Your List Lives On This Phone. Save A Backup File Now And Then So It Survives A Reset Or New Phone.</div>' +
+    '<button class="btn pri" id="bExp">Export Backup</button>' +
+    '<button class="btn" id="bImp">' + (impData ? 'Tap Again To Replace Your List' : 'Import Backup') + '</button>' +
+    (msg ? '<div class="hint">' + esc(msg) + '</div>' : '') + '</div>');
+  $('bExp').onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: 'nyc-pizza', v: 1, saved: new Date().toISOString(), ...data }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nyc-pizza-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    renderBackup('Backup Saved To Downloads');
+  };
+  $('bImp').onclick = () => {
+    if (impData) { clearTimeout(impArm); data = impData; impData = null; save(); ui.sel = null; renderBackup('Backup Restored: ' + data.ranked.length + ' Ranked, ' + data.want.length + ' To Try'); return; }
+    $('fileIn').value = ''; $('fileIn').click();
+  };
+}
+$('fileIn').onchange = async () => {
+  const f = $('fileIn').files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const ok = (p) => p && typeof p.name === 'string' && isFinite(p.lat) && isFinite(p.lng);
+    if (!d || !Array.isArray(d.ranked) || !d.ranked.every(ok) || !(d.want || []).every(ok)) throw 0;
+    const clean = (p) => ({ id: String(p.id || uid()), name: p.name, lat: +p.lat, lng: +p.lng, hood: String(p.hood || ''), boro: String(p.boro || ''), price: String(p.price || ''), notes: String(p.notes || '') });
+    impData = { ranked: d.ranked.map(clean), want: (d.want || []).map(clean) };
+    clearTimeout(impArm); impArm = setTimeout(() => { impData = null; if (sheetOpen && $('bImp')) $('bImp').textContent = 'Import Backup'; }, 6000);
+    renderBackup('Found ' + impData.ranked.length + ' Ranked, ' + impData.want.length + ' To Try');
+  } catch (e) { impData = null; renderBackup('That File Isn\'t A NYC Pizza Backup'); }
+};
+
+function renderAll() { renderList(); if (map && ui.view === 'map') drawPins(); if (ui.view === 'h2h' && pair) { if (pair.every((id) => find(id)?.ranked)) drawPair(); else newPair(); } }
+renderList();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
