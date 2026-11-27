@@ -20,6 +20,8 @@ button{cursor:pointer}
 .app{display:flex;flex-direction:column;height:100dvh}
 .top{flex:none;padding:16px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ttl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px}
+#logo{flex:none;image-rendering:pixelated;margin-top:-2px}
 h1{margin:0;font:700 28px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.5px}
 .sub{font-size:13px;color:var(--mute)}
 .topbtns{display:flex;gap:8px}
@@ -123,7 +125,7 @@ nav svg{width:22px;height:22px}
 <body>
 <div class="app">
   <header class="top">
-    <div class="ttl"><h1 id="ttl">NYC Pizza</h1><span class="sub" id="sub"></span></div>
+    <div class="ttl"><div class="brand"><h1 id="ttl">NYC Pizza</h1><img id="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAABwCAYAAADymTVXAAADE0lEQVR42u2dP2gUQRSH3wULMSFFkFMQAkIQIiIJ5MKVB2KXKnZ2sRC0SiukFOysBK1iaRC0SiwiwhUWIX8gQtAUAc+AIEdypAmKTaxnAvPu3cy6d7vf1y3ZW4788uZjZt5kKxLJTPXimeX+7fafikDXDPErICAgoOJSiXXOVvOp6fO1xhKOooIICAgIREQuxD7g9OuG6X7NWbXG0hmOooIICAgIB3XD4e6B6f5xHEUFERAQEEiatbgHs2PB+xtTVZujpiaCPx++WS/VWh8VREBAQDiodwdp4CgqiCEOCAgHSaK+uFgnZe0ozVn95igqiCEOCAgHGfrk9l+5N/x851y+fLJTaEeldhYVxBAHBISDeneOxu83V5zr1nq4z655tZOps2IdJYnX/qgghjggIKEvLhm+c8wO+TUW5aTmbjv8fOM8SutNt/b5+U6ighjigICYB6WbB31b+B71hZvtE+f60dp08P7/vfZnnUede/7jVSqIIQ4IiHlQRky+vh50ku8YH805cu2ee/8zSeqo2HkUFcQQBwQE+TlIc9Jk7AOVeZi/Fuiv7cXuP2mOooIY4oCAoHsHmdfevHmItUdB+nz/qbro/k2/XTmighjigICgX+ZBOTvHR+uzs+4/1fdG3Otbo871w+WWpDwvRQUxxAEB4aDBJXb/qX5/JPhz3znneq03O1HvtqCCGOKAgHCQZHbex3eEinGt7/jLD1cJ4+7+ziXln6j6jrGe7+GMKkMcEBBk56DY/RZ/XqI6yeicw72/zvXtG6NJHUMFMcQBAUE6B1l7EFrrac/7aH1xmmM01LUzKggIiIBgYOZBqc/7+I7xWX0f7kN78bnDuxuAgICASrofZD3vY53XzM1fNjlo0N9pRwUREBAQDpKeewRSr51tfbrrXNfufOQ9qkBAQEBldZDinNi1MyoICAgIqLBUrD0IefcE+N+3aPMeKoiAgIDKPA86/vA8+AHNOVn3OhfdOVQQAQEBldlB2tqZFLwHgAoCAiIgyM9Bg3aGkwoCAgICksK8w65s+y1UEBAQAUFu/APjCUnukVoSbwAAAABJRU5ErkJggg==" alt="" width="32" height="34"></div><span class="sub" id="sub"></span></div>
     <div class="topbtns" id="topbtns">
       <button class="ibtn" id="bkBtn" aria-label="Backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
       <button class="ibtn pri" id="addBtn" aria-label="Add Place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -192,6 +194,7 @@ function setView(v) {
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
   document.querySelectorAll('.view').forEach((s) => s.classList.toggle('on', s.id === 'v-' + v));
   $('ttl').textContent = titles[v];
+  $('logo').style.display = v === 'list' ? '' : 'none';
   $('topbtns').style.display = v === 'list' ? 'flex' : 'none';
   if (v !== 'map') stopPick();
   if (v === 'map') showMap();
